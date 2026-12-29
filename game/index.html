@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northlight Curling</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a1a33;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: #eef4ff;
+    -webkit-user-select: none; user-select: none; }
+  #scene { position: fixed; inset: 0; display: block; }
+  .hud { position: fixed; z-index: 5; }
+  #topbar { top: 0; left: 0; right: 0; height: 74px; display: flex; align-items: center;
+    gap: 18px; padding: 0 22px; background: linear-gradient(#0d2247, #0a1a33);
+    border-bottom: 2px solid #1d3a6b; }
+  #logo { font-size: 26px; font-weight: 800; letter-spacing: .5px; line-height: .95; }
+  #logo small { display: block; font-size: 15px; color: #7fc4ff; letter-spacing: 4px; }
+  .pill { display: flex; align-items: center; gap: 10px; border: 2px solid #33548c;
+    border-radius: 14px; padding: 6px 16px; background: #10294f; }
+  .pill .lab { font-size: 11px; letter-spacing: 2px; color: #9db9e2; }
+  .pill .val { font-size: 26px; font-weight: 800; }
+  #scoreboard { margin: 0 auto; font-size: 30px; font-weight: 800; }
+  .dot { width: 30px; height: 30px; border-radius: 50%; display: inline-block;
+    box-shadow: inset 0 -6px 8px rgba(0,0,0,.35), inset 0 4px 5px rgba(255,255,255,.5); }
+  .dot.red { background: radial-gradient(circle at 35% 30%, #ff8a7a, #d92c1c 70%); }
+  .dot.yellow { background: radial-gradient(circle at 35% 30%, #ffe98a, #f2b705 70%); }
+  #hammerDot { width: 16px; height: 16px; }
+  #message { top: 92px; left: 50%; transform: translateX(-50%); font-size: 21px;
+    font-weight: 700; text-shadow: 0 2px 8px rgba(0,0,0,.7); text-align: center;
+    pointer-events: none; white-space: nowrap; }
+  #powerWrap { right: 26px; top: 50%; transform: translateY(-50%); width: 34px;
+    text-align: center; }
+  #powerWrap .lab { font-size: 11px; letter-spacing: 2px; margin-bottom: 6px;
+    text-shadow: 0 1px 4px #000; }
+  #powerTrack { height: 300px; border: 3px solid #dfeaff; border-radius: 18px;
+    background: linear-gradient(to top, #2456d6, #27c46b 45%, #ffd21f 72%, #e8321e);
+    position: relative; overflow: hidden; }
+  #powerFill { position: absolute; left: 0; right: 0; bottom: 0; height: 0%;
+    background: rgba(255,255,255,.85); mix-blend-mode: overlay; }
+  #powerKnob { position: absolute; left: -4px; right: -4px; height: 10px; bottom: 0%;
+    background: #fff; border-radius: 5px; box-shadow: 0 0 8px #000; }
+  #bottombar { left: 0; right: 0; bottom: 0; height: 84px; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 24px;
+    pointer-events: none; }
+  .teamBox { display: flex; align-items: center; gap: 10px; background: rgba(10,26,51,.85);
+    border: 2px solid #33548c; border-radius: 14px; padding: 10px 18px;
+    font-size: 19px; font-weight: 800; }
+  .teamBox.active { border-color: #ffd21f; box-shadow: 0 0 14px rgba(255,210,31,.55); }
+  #sweepBtn { pointer-events: auto; cursor: pointer; border: none; border-radius: 16px;
+    padding: 12px 44px; font-size: 24px; font-weight: 800; color: #fff;
+    background: linear-gradient(#3d8bff, #1c5fd6); box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+  #sweepBtn small { display: block; font-size: 12px; font-weight: 600; opacity: .9; }
+  #sweepBtn.on { background: linear-gradient(#ffb02e, #e8321e); }
+  #overlay { inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; background: rgba(6,16,34,.55); text-align: center; }
+  #overlay h1 { font-size: 64px; margin: 0 0 4px; letter-spacing: 1px;
+    text-shadow: 0 4px 24px rgba(0,0,0,.8); }
+  #overlay h1 span { color: #7fc4ff; }
+  #overlay p { font-size: 19px; max-width: 640px; line-height: 1.55; margin: 10px 20px;
+    text-shadow: 0 2px 8px rgba(0,0,0,.9); }
+  #playBtn { cursor: pointer; border: none; border-radius: 16px; padding: 16px 58px;
+    font-size: 26px; font-weight: 800; color: #10294f;
+    background: linear-gradient(#ffe98a, #ffb02e); box-shadow: 0 8px 24px rgba(0,0,0,.55); }
+  #help { bottom: 92px; left: 50%; transform: translateX(-50%); font-size: 14px;
+    color: #cfe2ff; text-shadow: 0 1px 5px #000; pointer-events: none; white-space: nowrap; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Northlight Curling: a 3D curling game. Aim with the mouse or arrow keys, hold and release to throw, hold space to sweep."></canvas>
+
+<div class="hud" id="topbar">
+  <div id="logo">NORTHLIGHT<small>CURLING ❄</small></div>
+  <div class="pill"><span class="lab">END</span><span class="val" id="endVal">1</span></div>
+  <div class="pill"><span class="dot red" id="hammerDot"></span><span class="lab">HAMMER</span></div>
+  <div class="pill" id="scoreboard">
+    <span class="dot red"></span> RED <span id="scoreRed">0</span> – <span id="scoreYellow">0</span> YELLOW
+    <span class="dot yellow"></span>
+  </div>
+  <div class="pill"><span class="lab">SOUND</span><span class="val" id="soundVal">🔊</span></div>
+</div>
+
+<div class="hud" id="message"></div>
+
+<div class="hud" id="powerWrap">
+  <div class="lab">POWER</div>
+  <div id="powerTrack"><div id="powerFill"></div><div id="powerKnob"></div></div>
+</div>
+
+<div class="hud" id="help">Aim: mouse / ← → &nbsp;·&nbsp; Curl: Q / E &nbsp;·&nbsp; Throw: hold &amp; release mouse or SPACE &nbsp;·&nbsp; Sweep: hold SPACE while sliding</div>
+
+<div class="hud" id="bottombar">
+  <div class="teamBox" id="boxRed"><span class="dot red"></span> RED <span id="leftRed">× 8</span></div>
+  <button id="sweepBtn">🧹 SWEEP<small>Hold SPACE</small></button>
+  <div class="teamBox" id="boxYellow"><span class="dot yellow"></span> YELLOW <span id="leftYellow">× 8</span></div>
+</div>
+
+<div class="hud" id="overlay">
+  <h1>NORTHLIGHT <span>CURLING</span></h1>
+  <p>Four ends under the string lights. You throw red against the yellow skip.
+     Aim with the mouse, hold to charge power, release to slide — then sweep
+     like you mean it. Closest stones to the button score.</p>
+  <button id="playBtn">▶ &nbsp;PLAY</button>
+  <p style="font-size:15px">Mouse + keyboard · Q/E sets curl · M mutes</p>
+</div>
+
+<script src="./vendor/three.min.js"></script>
+<script src="./src/main.js"></script>
+</body>
+</html>
